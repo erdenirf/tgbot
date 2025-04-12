@@ -5,6 +5,12 @@ from aiogram.filters.command import Command
 from datetime import datetime
 from aiogram.types import Message
 from aiogram import F
+from openai import OpenAI
+
+client = OpenAI(
+  base_url="https://openrouter.ai/api/v1",
+  api_key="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"
+)
 
 # Включаем логирование, чтобы не пропустить важные сообщения
 logging.basicConfig(level=logging.INFO)
@@ -34,7 +40,34 @@ async def echo_gif(message: Message):
 
 @dp.message(F.photo)
 async def echo_photo(message: Message):
-    await message.reply_photo(message.photo[-1].file_id)
+
+    file_id = message.photo[-1].file_id
+    file = await bot.get_file(file_id=file_id)
+    file_path = file.file_path
+    url = f"https://api.telegram.org/file/bot{bot.token}/{file_path}"
+    
+    completion = client.chat.completions.create(
+        model="google/gemini-2.5-pro-exp-03-25:free",
+        messages=[
+            {
+            "role": "user",
+            "content": [
+                {
+                "type": "text",
+                "text": "What is in this image? Answer on Russian."
+                },
+                {
+                "type": "image_url",
+                "image_url": {
+                    "url": url
+                }
+                }
+            ]
+            }
+        ]
+        )
+
+    await message.reply(completion.choices[0].message.content)
 
 @dp.message(F.text.lower() == "с пюрешкой")
 async def with_puree(message: types.Message):
@@ -46,7 +79,22 @@ async def without_puree(message: types.Message):
 
 @dp.message(F.text)
 async def echo_with_time(message: Message):
-    await message.reply(message.text)
+
+    completion = client.chat.completions.create(
+        extra_headers={
+            "HTTP-Referer": "<YOUR_SITE_URL>", # Optional. Site URL for rankings on openrouter.ai.
+            "X-Title": "<YOUR_SITE_NAME>", # Optional. Site title for rankings on openrouter.ai.
+        },
+        model="google/gemini-2.5-pro-exp-03-25:free",
+        messages=[
+            {
+            "role": "user",
+            "content": message.text
+            }
+        ]
+        )
+
+    await message.reply(completion.choices[0].message.content)
 
 # Запуск процесса поллинга новых апдейтов
 async def main():
