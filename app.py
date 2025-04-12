@@ -28,6 +28,22 @@ async def cmd_start(message: types.Message):
     )
     await message.answer("Как подавать котлеты?", reply_markup=keyboard)
 
+@dp.message(F.animation)
+async def echo_gif(message: Message):
+    await message.reply_animation(message.animation.file_id)
+
+@dp.message(F.photo)
+async def echo_photo(message: Message):
+    await message.reply_photo(message.photo[-1].file_id)
+
+@dp.message(F.text.lower() == "с пюрешкой")
+async def with_puree(message: types.Message):
+    await message.reply("Отличный выбор!")
+
+@dp.message(F.text.lower() == "без пюрешки")
+async def without_puree(message: types.Message):
+    await message.reply("Так невкусно!")
+
 @dp.message(F.text)
 async def echo_with_time(message: Message):
     await message.reply(message.text)
